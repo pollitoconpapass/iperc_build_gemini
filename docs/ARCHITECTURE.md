@@ -10,7 +10,7 @@ Streamlit (app/main.py)
           2. iperc_service       → mtpe_tools → mtpe_service (pandas, CSV local)
           3. rag/retriever       → embeddings (Gemini) + NumpyStore (coseno)
           4. iperc_service       → Gemini estructurado + matriz 3x3 + merge determinístico
-          5. safety_talk_service → Gemini texto
+          5. annotation_service  → marcos de color (PIL, sin Gemini)
           6. excel_service       → openpyxl (3 hojas)
 ```
 
@@ -26,7 +26,7 @@ Módulos y responsabilidades:
 | `app/services/vision_service.py` | Prompt anti-alucinación + esquema de peligros |
 | `app/services/pipeline.py` | Orquestación del análisis, sin Streamlit (testeable) |
 | `app/services/iperc_service.py` | Metodología, recálculo de niveles, merge y observaciones |
-| `app/services/safety_talk_service.py` | Charla de 5 minutos |
+| `app/services/annotation_service.py` | Marcos numerados sobre foto o fotograma |
 | `app/services/excel_service.py` | Exportación XLSX |
 | `app/rag/*` | Ingesta, embeddings, almacén vectorial, recuperación |
 

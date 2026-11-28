@@ -8,7 +8,6 @@ from app.services import (
     excel_service,
     gemini_service,
     iperc_service,
-    safety_talk_service,
     vision_service,
 )
 
@@ -44,16 +43,12 @@ def run_analysis(scene: dict, media: list[Path], on_step: Callable[[str], None] 
         annotated = []
         warnings.append(f"No se pudieron marcar los peligros en la imagen: {exc}")
 
-    notify("Preparando la charla de seguridad…")
-    talk = safety_talk_service.generate(matrix, scene)
-
     notify("Generando el Excel…")
     return {
         "report": report,
         "stats": stats,
         "refs": refs,
         "matrix": matrix,
-        "talk": talk,
         "excel": excel_service.build_workbook(matrix),
         "annotated": annotated,
         "warnings": warnings,

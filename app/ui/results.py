@@ -106,7 +106,7 @@ def render() -> None:
     st.dataframe(summary, hide_index=True, use_container_width=True)
 
     tabs = st.tabs(["Peligros y evidencia", "Estadísticas MTPE", "Referencias normativas",
-                    "Matriz IPERC", "Charla de seguridad"])
+                    "Matriz IPERC", "Medidas preventivas"])
     with tabs[0]:
         _annotated_images()
         for number, hazard in enumerate(matrix.hazards, start=1):
@@ -147,7 +147,14 @@ def render() -> None:
         st.dataframe(pd.DataFrame(matrix_rows), hide_index=True, use_container_width=True)
         st.caption(matrix.disclaimer)
     with tabs[4]:
-        st.markdown(st.session_state.get("talk", ""))
+        st.caption("Controles de la matriz, ordenados por jerarquía: primero eliminar o sustituir, el EPP al final.")
+        for hazard in matrix.hazards:
+            st.markdown(f"**{hazard.hazard}** · nivel inicial: {hazard.initial_risk.level or 'pendiente'}")
+            if not hazard.controls:
+                st.caption("Sin controles propuestos: requiere definición manual.")
+                continue
+            for control in hazard.controls:
+                st.markdown(f"- *{control.hierarchy_level}*: {control.description}")
 
     st.divider()
     left, right = st.columns(2)

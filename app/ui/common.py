@@ -17,7 +17,7 @@ def cleanup_media() -> None:
 
 def reset() -> None:
     cleanup_media()
-    for key in ["report", "stats", "refs", "matrix", "talk", "excel", "warnings", "scene", "annotated"]:
+    for key in ["report", "stats", "refs", "matrix", "excel", "warnings", "scene", "annotated"]:
         st.session_state.pop(key, None)
     go("home")
 

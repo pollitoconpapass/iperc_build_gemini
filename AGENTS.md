@@ -846,8 +846,9 @@ project/
 │ │ ├── vision_service.py
 │ │ ├── video_service.py
 │ │ ├── mtpe_service.py
+│ │ ├── pipeline.py
 │ │ ├── iperc_service.py
-│ │ ├── safety_talk_service.py
+│ │ ├── annotation_service.py
 │ │ └── excel_service.py
 │ │
 │ ├── tools/
@@ -1197,9 +1198,17 @@ tiene Vertex AI operativo. Por tanto:
 ### 20.6 Costos y límites
 
 - Ningún recurso de Google Cloud se aprovisiona sin autorización explícita.
-- Cada análisis consume como máximo: 1 llamada multimodal, 1 llamada de razonamiento (IPERC), 1 llamada de texto (charla) y 1 llamada de embeddings por lote.
+- Cada análisis consume como máximo: 1 llamada multimodal, 1 llamada de razonamiento (IPERC) y 1 lote de embeddings para la consulta normativa.
 - Los archivos multimedia se validan (extensión, MIME, tamaño, duración) y se eliminan del entorno temporal al terminar el análisis.
 
 ### 20.7 Fuera de alcance del MVP
 
 - DuckDB, bucle de function calling, deduplicación del CSV, autenticación de usuarios, base de datos persistente y despliegue cloud.
+
+### 20.8 Sin charla de seguridad (reemplaza la sección 10 y el punto 9 de la sección 19)
+
+- Se elimina `safety_talk_service` y la etapa de texto. En su lugar, la pestaña **Medidas preventivas**
+  muestra los controles de la matriz IPERC con su jerarquía.
+- Motivo: era la etapa más lenta (~37 s) y la que más tokens de salida consumía, sin aportar datos nuevos:
+  los controles ya se generan en la matriz.
+- El análisis queda en ~30–40 s. El Excel no cambia (nunca incluyó la charla).
