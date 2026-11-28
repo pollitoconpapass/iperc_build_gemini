@@ -99,7 +99,11 @@ def build_workbook(matrix: IpercMatrix) -> bytes:
             stats.period or "—",
             "; ".join(f"{k}={v}" for k, v in stats.filters.items()) or "—",
             stats.source,
-            stats.note or stats.limitations,
+            (stats.note or stats.limitations) + (
+                f" Referencia general de la actividad: {hazard.mtpe_context.records} notificaciones "
+                f"({hazard.mtpe_context.period})."
+                if hazard.mtpe_context else ""
+            ),
         ])
     _sheet(
         workbook, "Estadísticas MTPE", [

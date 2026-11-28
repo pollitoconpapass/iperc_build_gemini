@@ -81,6 +81,22 @@ def collect_statistics(scene: dict, hazards: list[Hazard]) -> dict[str, Statisti
     }
 
 
+def activity_context(scene: dict) -> StatisticsResult | None:
+    """Referencia general de la actividad, sin atribuirla al peligro."""
+    if not scene.get("activity"):
+        return None
+    try:
+        result = StatisticsResult.model_validate(
+            mtpe_tools.execute_tool(
+                "get_activity_statistics",
+                {"activity": scene["activity"], "region": scene.get("region")},
+            )
+        )
+    except (ValueError, FileNotFoundError):
+        return None
+    return result if result.available else None
+
+
 def _context(report: HazardReport, stats: dict[str, StatisticsResult],
              refs: dict[str, list[LegalReference]]) -> str:
     blocks = []
@@ -116,6 +132,8 @@ def build_matrix(scene: dict, report: HazardReport, stats: dict[str, StatisticsR
     data = gemini_service.generate_json(prompt, IpercDraft)
     draft = IpercDraft.model_validate(data)
     drafts = {item.id: item for item in draft.hazards}
+    needs_context = any(not stats.get(h.id) or not stats[h.id].available for h in report.detected_hazards)
+    context = activity_context(scene) if needs_context else None
 
     hazards: list[IpercHazard] = []
     for hazard in report.detected_hazards:
@@ -165,6 +183,7 @@ def build_matrix(scene: dict, report: HazardReport, stats: dict[str, StatisticsR
             residual_risk=residual,
             legal_references=legal,
             mtpe_statistics=stat,
+            mtpe_context=context if stat is None or not stat.available else None,
             requires_review=True,
             observations=observations,
         ))

@@ -51,6 +51,8 @@ class IpercHazard(BaseModel):
     residual_risk: RiskAssessment = Field(default_factory=RiskAssessment)
     legal_references: list[LegalReference] = Field(default_factory=list)
     mtpe_statistics: StatisticsResult | None = None
+    # Contexto de la actividad/región cuando no hay estadística equivalente al peligro.
+    mtpe_context: StatisticsResult | None = None
     requires_review: bool = True
     observations: list[str] = Field(default_factory=list)
 
