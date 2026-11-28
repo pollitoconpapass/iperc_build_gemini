@@ -48,7 +48,7 @@ def render_media() -> None:
                 except video_service.MediaError as exc:
                     st.error(str(exc))
 
-    if st.button("Analizar", type="primary", use_container_width=True, disabled=not uploads):
+    if st.button("Analizar", type="primary", use_container_width=True, disabled=not uploads, key="run_analysis"):
         common.cleanup_media()
         temp_dir = Path(tempfile.mkdtemp(prefix="iperc_"))
         paths = []

@@ -1,17 +1,19 @@
+import html
 from datetime import datetime
 
 import pandas as pd
 import streamlit as st
 
 from app.schemas.hazard import CATEGORY_LABELS
-from app.ui import common
-
-LEVEL_EMOJI = {"Trivial": "🟢", "Tolerable": "🟢", "Moderado": "🟡", "Importante": "🟠", "Intolerable": "🔴"}
-
+from app.ui import common, theme
 
 def _hazard_card(hazard) -> None:
     level = hazard.initial_risk.level or "Pendiente de validación"
-    st.markdown(f"#### {LEVEL_EMOJI.get(hazard.initial_risk.level, '⚪')} {hazard.hazard}")
+    st.markdown(
+        f'<div class="mac-hazard"><h4>{html.escape(hazard.hazard)}</h4>'
+        f"{theme.level_chip(hazard.initial_risk.level)}</div>",
+        unsafe_allow_html=True,
+    )
     st.caption(f"{CATEGORY_LABELS.get(hazard.category, hazard.category)} · Riesgo: {hazard.risk} · Nivel inicial: {level}")
     left, right = st.columns([3, 2])
     with left:
