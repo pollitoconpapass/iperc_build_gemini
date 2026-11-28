@@ -5,12 +5,36 @@ import pandas as pd
 import streamlit as st
 
 from app.schemas.hazard import CATEGORY_LABELS
+from app.services import annotation_service
 from app.ui import common, theme
 
-def _hazard_card(hazard) -> None:
+
+def _annotated_images() -> None:
+    """Fotos o fotogramas con cada peligro encerrado en un círculo del color de su nivel de riesgo."""
+    annotated = st.session_state.get("annotated") or []
+    if not annotated:
+        return
+    st.markdown("##### Dónde está cada peligro")
+    columns = st.columns(2 if len(annotated) > 1 else 1)
+    for column, image in zip(columns * len(annotated), annotated):
+        with column:
+            st.image(image.png, caption=image.title, use_container_width=True)
+            st.markdown(
+                '<div class="mac-legend">' + "".join(
+                    f'<span>{theme.marker_badge(m.number, m.color)}{html.escape(m.hazard)} · {m.label}</span>'
+                    for m in image.markers
+                ) + "</div>",
+                unsafe_allow_html=True,
+            )
+    st.caption("Ubicación aproximada estimada por la IA: verifícala en el lugar.")
+    st.divider()
+
+
+def _hazard_card(hazard, number: int) -> None:
     level = hazard.initial_risk.level or "Pendiente de validación"
+    _, color = annotation_service.color_for(hazard)
     st.markdown(
-        f'<div class="mac-hazard"><h4>{html.escape(hazard.hazard)}</h4>'
+        f'<div class="mac-hazard">{theme.marker_badge(number, color)}<h4>{html.escape(hazard.hazard)}</h4>'
         f"{theme.level_chip(hazard.initial_risk.level)}</div>",
         unsafe_allow_html=True,
     )
@@ -84,8 +108,9 @@ def render() -> None:
     tabs = st.tabs(["Peligros y evidencia", "Estadísticas MTPE", "Referencias normativas",
                     "Matriz IPERC", "Charla de seguridad"])
     with tabs[0]:
-        for hazard in matrix.hazards:
-            _hazard_card(hazard)
+        _annotated_images()
+        for number, hazard in enumerate(matrix.hazards, start=1):
+            _hazard_card(hazard, number)
             st.divider()
     with tabs[1]:
         st.caption("Observación visual, estadística oficial y recomendación de IA se muestran por separado a propósito.")

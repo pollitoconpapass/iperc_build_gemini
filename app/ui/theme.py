@@ -384,6 +384,17 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, a:focus
 .mac-level--critical { background: #FCE8E6; color: #A50E0E; }
 .mac-level--pending { background: #EEF0F3; color: var(--ink-2); }
 
+/* Marcas de peligro: número con el color del círculo dibujado en la imagen */
+.mac-marker {
+  display: inline-grid; place-items: center; flex: none;
+  width: 24px; height: 24px; border-radius: 50%;
+  font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, .25);
+}
+.mac-legend { display: flex; flex-direction: column; gap: 8px; margin: .2rem 0 1rem; }
+.mac-legend > span { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+[data-testid="stImage"] img { border-radius: 10px; box-shadow: 0 0 0 .5px var(--hairline-strong); }
+
 /* ---------- Ventanas angostas: la ventana ocupa todo ---------- */
 @media (max-width: 760px) {
   :root { --window-inset: 0px; }
@@ -406,6 +417,13 @@ LEVEL_CLASS = {
 def level_chip(level: str | None) -> str:
     variant = LEVEL_CLASS.get(level or "", "pending")
     return f'<span class="mac-level mac-level--{variant}">{html.escape(level or "Pendiente de validación")}</span>'
+
+
+def marker_badge(number: int, color: tuple[int, int, int]) -> str:
+    """Número del peligro con el mismo color que su círculo en la imagen."""
+    r, g, b = color
+    ink = "#202124" if (r * 299 + g * 587 + b * 114) / 1000 > 150 else "#fff"
+    return f'<span class="mac-marker" style="background:rgb({r},{g},{b});color:{ink}">{number}</span>'
 
 
 def apply(step: str) -> None:

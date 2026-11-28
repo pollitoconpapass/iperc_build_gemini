@@ -40,6 +40,10 @@ class Hazard(BaseModel):
     confidence: float = Field(ge=0, le=1)
     potential_consequences: list[str] = Field(default_factory=list)
     requires_human_verification: bool = True
+    # Ubicación en la imagen: [ymin, xmin, ymax, xmax] normalizado 0–1000 (formato nativo de Gemini).
+    box_2d: list[int] | None = None
+    # Foto donde se ve el peligro (0 = primera). En video se usa el fotograma de `timestamp_seconds`.
+    image_index: int | None = None
 
 
 class HazardReport(BaseModel):
