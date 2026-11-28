@@ -1,0 +1,19 @@
+{
+  "downloaded_at": "2026-11-28",
+  "files": [
+    {
+      "filename": "ley-29783.pdf",
+      "document_name": "Ley N.° 29783 – Ley de Seguridad y Salud en el Trabajo",
+      "document_type": "Ley",
+      "law_number": "29783",
+      "source": "https://www.gob.pe/institucion/insnsb/informes-publicaciones/7130775-ley-n-29783-ley-de-seguridad-y-salud-en-el-trabajo"
+    },
+    {
+      "filename": "ds-005-2012-tr.pdf",
+      "document_name": "D.S. N.° 005-2012-TR – Reglamento de la Ley N.° 29783",
+      "document_type": "Reglamento",
+      "law_number": "005-2012-TR",
+      "source": "https://www.gob.pe/institucion/presidencia/normas-legales/462577-005-2012-tr"
+    }
+  ]
+}

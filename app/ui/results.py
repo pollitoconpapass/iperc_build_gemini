@@ -1,0 +1,136 @@
+from datetime import datetime
+
+import pandas as pd
+import streamlit as st
+
+from app.schemas.hazard import CATEGORY_LABELS
+from app.ui import common
+
+LEVEL_EMOJI = {"Trivial": "🟢", "Tolerable": "🟢", "Moderado": "🟡", "Importante": "🟠", "Intolerable": "🔴"}
+
+
+def _hazard_card(hazard) -> None:
+    level = hazard.initial_risk.level or "Pendiente de validación"
+    st.markdown(f"#### {LEVEL_EMOJI.get(hazard.initial_risk.level, '⚪')} {hazard.hazard}")
+    st.caption(f"{CATEGORY_LABELS.get(hazard.category, hazard.category)} · Riesgo: {hazard.risk} · Nivel inicial: {level}")
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown(f"**Evidencia visual:** {hazard.visual_evidence}")
+        st.markdown(f"**Consecuencias:** {', '.join(hazard.consequences) or 'No especificadas'}")
+        if hazard.observations:
+            st.info(" ".join(hazard.observations))
+    with right:
+        st.progress(hazard.confidence, text=f"Confianza visual estimada: {hazard.confidence:.0%}")
+        if hazard.controls:
+            st.markdown("**Controles propuestos**")
+            for control in hazard.controls:
+                st.markdown(f"- *{control.hierarchy_level}*: {control.description}")
+        else:
+            st.caption("Controles pendientes de definir.")
+
+    with st.expander("Referencias normativas y estadística"):
+        for reference in hazard.legal_references:
+            st.markdown(f"**{reference.document} · {reference.article}**")
+            st.caption(f"Página {reference.page or '—'} · {reference.source}")
+            st.write(reference.content[:900] + ("…" if len(reference.content) > 900 else ""))
+        if not hazard.legal_references:
+            st.caption("Sin respaldo normativo recuperado para este peligro.")
+        stats = hazard.mtpe_statistics
+        if stats and stats.available:
+            st.metric("Notificaciones de accidentes mortales equivalentes", f"{stats.records}", help=stats.limitations)
+            if stats.breakdown:
+                st.dataframe(pd.DataFrame(stats.breakdown.items(), columns=["Forma del accidente", "Notificaciones"]),
+                             hide_index=True, use_container_width=True)
+            st.caption(f"{stats.source} Periodo: {stats.period}. {stats.limitations}")
+        else:
+            st.caption(stats.note if stats else "Sin estadística equivalente en el dataset.")
+
+
+def render() -> None:
+    matrix = st.session_state.get("matrix")
+    if not matrix:
+        common.go("home")
+        return
+
+    scene = st.session_state.get("scene", {})
+    st.title("Resultados")
+    st.subheader(scene.get("name") or "Establecimiento analizado")
+    st.caption(f"{matrix.project.activity} · {matrix.project.region} · {matrix.project.generated_at}")
+
+    if st.session_state.get("warnings"):
+        for warning in st.session_state.warnings:
+            st.warning(f"Referencias normativas incompletas: {warning}")
+
+    common.disclaimer()
+
+    summary = pd.DataFrame([
+        {
+            "Peligro": hazard.hazard,
+            "Categoría": CATEGORY_LABELS.get(hazard.category, hazard.category),
+            "Riesgo": hazard.risk,
+            "Nivel inicial": hazard.initial_risk.level or "Pendiente",
+            "Nivel residual": hazard.residual_risk.level or "Pendiente",
+            "Confianza": f"{hazard.confidence:.0%}",
+            "Controles": len(hazard.controls),
+            "Referencias": len(hazard.legal_references),
+            "Registros MTPE": hazard.mtpe_statistics.records if hazard.mtpe_statistics else 0,
+        }
+        for hazard in matrix.hazards
+    ])
+    st.dataframe(summary, hide_index=True, use_container_width=True)
+
+    tabs = st.tabs(["Peligros y evidencia", "Estadísticas MTPE", "Referencias normativas",
+                    "Matriz IPERC", "Charla de seguridad"])
+    with tabs[0]:
+        for hazard in matrix.hazards:
+            _hazard_card(hazard)
+            st.divider()
+    with tabs[1]:
+        st.caption("Observación visual, estadística oficial y recomendación de IA se muestran por separado a propósito.")
+        for hazard in matrix.hazards:
+            stats = hazard.mtpe_statistics
+            if stats and stats.available:
+                st.markdown(f"**{hazard.hazard}**: {stats.records} notificaciones mortales equivalentes "
+                            f"({stats.period}) · {stats.activity} · {stats.region}")
+            else:
+                st.markdown(f"**{hazard.hazard}**: sin categoría equivalente en el dataset.")
+        st.caption("Las estadísticas son contexto agregado del MTPE (solo accidentes mortales); "
+                   "no son una probabilidad de accidente en este establecimiento.")
+    with tabs[2]:
+        references = [(h.hazard, r) for h in matrix.hazards for r in h.legal_references]
+        if not references:
+            st.info("No se recuperó normativa aplicable. No agregamos citas que no podamos respaldar.")
+        for hazard_name, reference in references:
+            with st.expander(f"{reference.document} · {reference.article} ({hazard_name})"):
+                st.caption(f"Página {reference.page or '—'} · {reference.source} · {reference.chunk_id}")
+                st.write(reference.content)
+    with tabs[3]:
+        matrix_rows = [
+            {
+                "Actividad": h.activity, "Tarea": h.task, "Peligro": h.hazard, "Riesgo": h.risk,
+                "Probabilidad": h.initial_risk.probability or "Pendiente",
+                "Severidad": h.initial_risk.severity or "Pendiente",
+                "Nivel inicial": h.initial_risk.level or "Pendiente",
+                "Controles": "\n".join(f"{c.hierarchy_level}: {c.description}" for c in h.controls),
+                "Nivel residual": h.residual_risk.level or "Pendiente",
+                "Observaciones": " ".join(h.observations),
+            }
+            for h in matrix.hazards
+        ]
+        st.dataframe(pd.DataFrame(matrix_rows), hide_index=True, use_container_width=True)
+        st.caption(matrix.disclaimer)
+    with tabs[4]:
+        st.markdown(st.session_state.get("talk", ""))
+
+    st.divider()
+    left, right = st.columns(2)
+    left.download_button(
+        "Descargar matriz en Excel",
+        data=st.session_state.get("excel", b""),
+        file_name=f"IPERC_al_Toque_{datetime.now():%Y%m%d_%H%M}.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        type="primary",
+        use_container_width=True,
+    )
+    if right.button("Nuevo análisis", use_container_width=True):
+        common.reset()
