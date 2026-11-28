@@ -30,6 +30,16 @@ def _annotated_images() -> None:
     st.divider()
 
 
+def _context_note(context) -> None:
+    if not context:
+        return
+    scope = f"{context.activity} · {context.region}" if context.region else context.activity
+    st.caption(
+        f"Referencia general de la actividad: {context.records} notificaciones de accidentes mortales "
+        f"en {scope} ({context.period}). No corresponde a este peligro."
+    )
+
+
 def _hazard_card(hazard, number: int) -> None:
     level = hazard.initial_risk.level or "Pendiente de validación"
     _, color = annotation_service.color_for(hazard)
@@ -70,6 +80,7 @@ def _hazard_card(hazard, number: int) -> None:
             st.caption(f"{stats.source} Periodo: {stats.period}. {stats.limitations}")
         else:
             st.caption(stats.note if stats else "Sin estadística equivalente en el dataset.")
+            _context_note(hazard.mtpe_context)
 
 
 def render() -> None:
@@ -121,6 +132,7 @@ def render() -> None:
                             f"({stats.period}) · {stats.activity} · {stats.region}")
             else:
                 st.markdown(f"**{hazard.hazard}**: sin categoría equivalente en el dataset.")
+                _context_note(hazard.mtpe_context)
         st.caption("Las estadísticas son contexto agregado del MTPE (solo accidentes mortales); "
                    "no son una probabilidad de accidente en este establecimiento.")
     with tabs[2]:

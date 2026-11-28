@@ -74,3 +74,18 @@ def test_collect_statistics_uses_tools(report):
     stats = iperc_service.collect_statistics({"activity": "Construcción", "region": "Lima"}, report.detected_hazards)
     assert stats["hazard_001"].available
     assert not stats["hazard_002"].available
+
+
+def test_unavailable_category_gets_activity_context(report, monkeypatch):
+    monkeypatch.setattr(iperc_service.gemini_service, "generate_json", lambda *a, **k: _draft())
+    scene = {"activity": "Construcción", "region": "Lima"}
+    stats = iperc_service.collect_statistics(scene, report.detected_hazards)
+    matrix = iperc_service.build_matrix(scene, report, stats, {})
+
+    electrical, clutter = matrix.hazards
+    assert electrical.mtpe_statistics.available
+    assert electrical.mtpe_context is None
+    assert not clutter.mtpe_statistics.available
+    assert clutter.mtpe_context is not None
+    assert clutter.mtpe_context.records > 0
+    assert clutter.mtpe_context.activity == "Construcción"

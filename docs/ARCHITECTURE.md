@@ -42,6 +42,8 @@ Módulos y responsabilidades:
 - **Sin DuckDB**: 2 172 filas, pandas sobra.
 - **OCR de respaldo** con `tesseract -l spa` + `pypdfium2` cuando el PDF no trae capa de texto. La copia escaneada de la Ley 29783 se reemplazó por una versión con texto.
 - **El nivel de riesgo se recalcula en el backend** con la matriz 3×3; lo que propone el modelo solo aporta probabilidad y severidad, y se descarta si es inconsistente.
+- **Sin categoría MTPE equivalente** (orden y limpieza, "Other", o filtros sin registros) se muestra la
+  referencia general de la actividad/región, rotulada como tal; nunca se atribuye al peligro.
 - **Las referencias legales nunca las genera el modelo**: se copian del índice para el peligro correspondiente. Si no hay recuperación, se dice explícitamente.
 
 ## Datos

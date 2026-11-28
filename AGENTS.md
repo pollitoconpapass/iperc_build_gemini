@@ -867,9 +867,9 @@ project/
 │ │
 │
 ├── data/
-│ ├── Dataset__Noti_AT_Mort_SAT_0.csv
-│ ├── legal/            # PDFs + metadata.json (procedencia)
-│ └── index/            # generado por scripts/ingest_documents.py
+│ ├── Dataset\_\_Noti_AT_Mort_SAT_0.csv
+│ ├── legal/ # PDFs + metadata.json (procedencia)
+│ └── index/ # generado por scripts/ingest_documents.py
 │
 ├── docs/
 │ ├── ARCHITECTURE.md
@@ -1212,3 +1212,10 @@ tiene Vertex AI operativo. Por tanto:
 - Motivo: era la etapa más lenta (~37 s) y la que más tokens de salida consumía, sin aportar datos nuevos:
   los controles ya se generan en la matriz.
 - El análisis queda en ~30–40 s. El Excel no cambia (nunca incluyó la charla).
+
+### 20.9 Contexto de actividad cuando no hay estadística equivalente
+
+- Si `get_hazard_context` no encuentra categoría equivalente (p. ej. orden y limpieza, "Other") o el filtro
+  deja 0 registros, se añade `mtpe_context` con la estadística general de la actividad y región.
+- Se muestra rotulado como **referencia general de la actividad, no de este peligro** (UI y Excel). Nunca
+  se suma ni se presenta como si correspondiera al peligro detectado.

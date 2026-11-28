@@ -30,3 +30,20 @@ def test_workbook_has_three_sheets_and_data(matrix):
 def test_risk_cell_is_colored(matrix):
     workbook = load_workbook(BytesIO(excel_service.build_workbook(matrix)))
     assert workbook["Matriz IPERC"]["I3"].fill.fgColor.rgb.endswith("FFC7CE")
+
+
+def test_stats_note_includes_activity_context(matrix):
+    from app.schemas.statistics import StatisticsResult
+
+    hazard = matrix.hazards[0].model_copy(deep=True)
+    hazard.mtpe_statistics = hazard.mtpe_statistics.model_copy(
+        update={"available": False, "records": 0, "note": "Sin equivalente"})
+    hazard.mtpe_context = StatisticsResult(
+        available=True, records=5, period="2012–2024", activity="Construcción", region="Lima",
+        source="MTPE – SAT", limitations="Solo accidentes mortales.")
+    matrix.hazards[0] = hazard
+
+    workbook = load_workbook(BytesIO(excel_service.build_workbook(matrix)))
+    note = workbook["Estadísticas MTPE"]["H3"].value
+    assert "Referencia general de la actividad" in note
+    assert "5 notificaciones" in note
