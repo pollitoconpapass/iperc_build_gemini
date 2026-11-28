@@ -23,7 +23,6 @@ def test_screens_render_without_exceptions(matrix):
     app.session_state["step"] = "resultados"
     app.session_state["scene"] = {"name": "Taller demo", "activity": "Construcción", "region": "Lima"}
     app.session_state["matrix"] = matrix
-    app.session_state["talk"] = "# Charla\nContenido"
     app.session_state["excel"] = excel_service.build_workbook(matrix)
     app.session_state["warnings"] = []
     app.run()

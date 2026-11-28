@@ -2,7 +2,7 @@
 
 Genera una **propuesta preliminar** de matriz IPERC a partir de un video corto o hasta 4 fotos de un
 entorno laboral. La IA identifica peligros visibles, los cruza con notificaciones de accidentes mortales
-del MTPE y con normativa peruana, y entrega matriz, charla de seguridad y Excel.
+del MTPE y con normativa peruana, y entrega matriz, medidas preventivas y Excel.
 
 > Propuesta preliminar generada con IA. No reemplaza la evaluación, validación ni aprobación del
 > responsable competente de Seguridad y Salud en el Trabajo.
@@ -35,7 +35,7 @@ análisis como exitoso si Vertex AI no está disponible.
 | Ruta | Contenido |
 |---|---|
 | `app/main.py` | Flujo Streamlit de 5 pantallas |
-| `app/services/` | Visión, estadísticas, IPERC, charla y Excel |
+| `app/services/` | Visión, estadísticas, IPERC, anotación y Excel |
 | `app/rag/` | Ingesta, embeddings, índice local y recuperación |
 | `data/legal/` | Ley 29783 y D.S. 005-2012-TR con su procedencia |
 | `data/` | CSV original del MTPE (no se modifica) |
@@ -46,7 +46,7 @@ análisis como exitoso si Vertex AI no está disponible.
 
 1. Datos del establecimiento (actividad y región se eligen del catálogo del dataset).
 2. Carga de un video (≤ 30 s) o hasta 4 fotos.
-3. Análisis: peligros → estadísticas MTPE → normativa → matriz 3×3 → charla.
+3. Análisis: peligros → estadísticas MTPE → normativa → matriz 3×3.
 4. Resultados separados por origen: evidencia visual, estadística oficial, referencia normativa e IA.
 5. Descarga del Excel (3 hojas).
 
@@ -59,7 +59,7 @@ análisis como exitoso si Vertex AI no está disponible.
   `docs/ARCHITECTURE.md` y requiere autorización de costo.
 - El corpus legal actual no tiene reglas específicas de riesgo eléctrico ni trabajos en altura: las citas
   para esos peligros son obligaciones generales (ver `docs/ARCHITECTURE.md`).
-- Un análisis completo tarda ~1–1,5 min (la charla es la etapa más lenta, ~35 s).
+- Un análisis completo tarda ~30–40 s (la matriz es la etapa más lenta, ~15 s).
 
 ## Pruebas
 

@@ -11,7 +11,6 @@ def test_pipeline_wires_all_stages(report, statistics, matrix, monkeypatch):
     monkeypatch.setattr(pipeline.iperc_service, "collect_statistics", lambda scene, hazards: {"hazard_001": statistics})
     monkeypatch.setattr(pipeline.retriever, "references_for", lambda hazards: {})
     monkeypatch.setattr(pipeline.iperc_service, "build_matrix", lambda scene, rep, stats, refs: matrix)
-    monkeypatch.setattr(pipeline.safety_talk_service, "generate", lambda m, scene: "# Charla")
     monkeypatch.setattr(pipeline.excel_service, "build_workbook", lambda m: b"xlsx")
 
     steps: list[str] = []
@@ -20,7 +19,7 @@ def test_pipeline_wires_all_stages(report, statistics, matrix, monkeypatch):
     assert result["matrix"] is matrix
     assert result["excel"] == b"xlsx"
     assert result["warnings"] == []
-    assert len(steps) == 6
+    assert len(steps) == 5
     assert "normativa" in steps[2]
 
 
@@ -28,7 +27,6 @@ def test_pipeline_degrades_without_index(report, statistics, matrix, monkeypatch
     monkeypatch.setattr(pipeline.vision_service, "analyze", lambda scene, media: report)
     monkeypatch.setattr(pipeline.iperc_service, "collect_statistics", lambda scene, hazards: {})
     monkeypatch.setattr(pipeline.iperc_service, "build_matrix", lambda scene, rep, stats, refs: matrix)
-    monkeypatch.setattr(pipeline.safety_talk_service, "generate", lambda m, scene: "# Charla")
     monkeypatch.setattr(pipeline.excel_service, "build_workbook", lambda m: b"xlsx")
     monkeypatch.setattr(pipeline.retriever, "references_for", lambda hazards: (_ for _ in ()).throw(
         retriever.RetrieverUnavailable("índice no generado")))

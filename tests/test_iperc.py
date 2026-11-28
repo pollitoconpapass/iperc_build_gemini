@@ -1,6 +1,6 @@
 import pytest
 
-from app.services import iperc_service, safety_talk_service
+from app.services import iperc_service
 
 
 def _draft(**overrides):
@@ -74,13 +74,3 @@ def test_collect_statistics_uses_tools(report):
     stats = iperc_service.collect_statistics({"activity": "Construcción", "region": "Lima"}, report.detected_hazards)
     assert stats["hazard_001"].available
     assert not stats["hazard_002"].available
-
-
-def test_safety_talk_rejects_short_output(matrix, monkeypatch):
-    monkeypatch.setattr(safety_talk_service.gemini_service, "generate_text", lambda *a, **k: "muy corta")
-    with pytest.raises(safety_talk_service.SafetyTalkError):
-        safety_talk_service.generate(matrix, {})
-
-    long_text = "palabra " * safety_talk_service.MIN_WORDS
-    monkeypatch.setattr(safety_talk_service.gemini_service, "generate_text", lambda *a, **k: long_text)
-    assert safety_talk_service.generate(matrix, {}).strip() == long_text.strip()

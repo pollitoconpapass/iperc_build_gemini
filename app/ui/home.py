@@ -10,7 +10,7 @@ def render() -> None:
     st.markdown(
         "Graba unos 20 segundos de tu local. La IA identifica peligros visibles, los cruza con "
         "estadísticas oficiales del MTPE y con la normativa peruana, y arma una propuesta de matriz "
-        "IPERC con su charla de seguridad."
+        "IPERC con sus medidas preventivas."
     )
 
     rows = "".join(
