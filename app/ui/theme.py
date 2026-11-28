@@ -384,7 +384,7 @@ button:focus-visible, [role="tab"]:focus-visible, summary:focus-visible, a:focus
 .mac-level--critical { background: #FCE8E6; color: #A50E0E; }
 .mac-level--pending { background: #EEF0F3; color: var(--ink-2); }
 
-/* Marcas de peligro: número con el color del círculo dibujado en la imagen */
+/* Marcas de peligro: número con el color del marco dibujado en la imagen */
 .mac-marker {
   display: inline-grid; place-items: center; flex: none;
   width: 24px; height: 24px; border-radius: 50%;
@@ -420,7 +420,7 @@ def level_chip(level: str | None) -> str:
 
 
 def marker_badge(number: int, color: tuple[int, int, int]) -> str:
-    """Número del peligro con el mismo color que su círculo en la imagen."""
+    """Número del peligro con el mismo color que su marco en la imagen."""
     r, g, b = color
     ink = "#202124" if (r * 299 + g * 587 + b * 114) / 1000 > 150 else "#fff"
     return f'<span class="mac-marker" style="background:rgb({r},{g},{b});color:{ink}">{number}</span>'

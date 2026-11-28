@@ -69,7 +69,7 @@ def _font(size: int) -> ImageFont.ImageFont:
 
 
 def draw_markers(image: Image.Image, marks: list[tuple[int, tuple[float, float, float, float], tuple[int, int, int]]]) -> bytes:
-    """Dibuja un círculo (elipse) alrededor de cada recuadro y un número para cruzarlo con la matriz."""
+    """Dibuja un rectángulo alrededor de cada peligro y un número para cruzarlo con la matriz."""
     image = ImageOps.exif_transpose(image).convert("RGB")
     image.thumbnail((MAX_SIDE, MAX_SIDE))
     width, height = image.size
@@ -81,16 +81,13 @@ def draw_markers(image: Image.Image, marks: list[tuple[int, tuple[float, float, 
 
     for number, (ymin, xmin, ymax, xmax), color in marks:
         left, top, right, bottom = xmin / 1000 * width, ymin / 1000 * height, xmax / 1000 * width, ymax / 1000 * height
-        # La elipse inscrita en el recuadro deja fuera las esquinas: se agranda ~20 % para que lo encierre.
-        pad_x, pad_y = (right - left) * 0.2 + stroke, (bottom - top) * 0.2 + stroke
-        ellipse = [max(left - pad_x, stroke), max(top - pad_y, stroke),
-                   min(right + pad_x, width - stroke), min(bottom + pad_y, height - stroke)]
-        draw.ellipse(ellipse, fill=(*color, 38))
-        draw.ellipse(ellipse, outline=(0, 0, 0, 110), width=stroke + 3)
-        draw.ellipse(ellipse, outline=(*color, 255), width=stroke)
+        box = [max(left - stroke, stroke), max(top - stroke, stroke),
+               min(right + stroke, width - stroke), min(bottom + stroke, height - stroke)]
+        draw.rectangle(box, outline=(0, 0, 0, 110), width=stroke + 3)
+        draw.rectangle(box, outline=(*color, 255), width=stroke)
 
-        cx = min(max(ellipse[0] + radius * 0.6, radius + 2), width - radius - 2)
-        cy = min(max(ellipse[1] + radius * 0.6, radius + 2), height - radius - 2)
+        cx = min(max(box[0] + radius * 0.6, radius + 2), width - radius - 2)
+        cy = min(max(box[1] + radius * 0.6, radius + 2), height - radius - 2)
         draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], fill=(*color, 255), outline=(255, 255, 255, 255), width=max(2, stroke // 2))
         text_color = (32, 33, 36, 255) if color == YELLOW[1] else (255, 255, 255, 255)
         draw.text((cx, cy), str(number), font=font, fill=text_color, anchor="mm")

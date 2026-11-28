@@ -10,7 +10,7 @@ from app.ui import common, theme
 
 
 def _annotated_images() -> None:
-    """Fotos o fotogramas con cada peligro encerrado en un círculo del color de su nivel de riesgo."""
+    """Fotos o fotogramas con cada peligro encerrado en un rectángulo del color de su nivel de riesgo."""
     annotated = st.session_state.get("annotated") or []
     if not annotated:
         return
