@@ -32,15 +32,15 @@ análisis como exitoso si Vertex AI no está disponible.
 
 ## Qué hay en el repositorio
 
-| Ruta | Contenido |
-|---|---|
-| `app/main.py` | Flujo Streamlit de 5 pantallas |
-| `app/services/` | Visión, estadísticas, IPERC, anotación y Excel |
-| `app/rag/` | Ingesta, embeddings, índice local y recuperación |
-| `data/legal/` | Ley 29783 y D.S. 005-2012-TR con su procedencia |
-| `data/` | CSV original del MTPE (no se modifica) |
-| `docs/` | Arquitectura, análisis del dataset y metodología IPERC |
-| `tests/` | pytest con mocks; no llama a servicios externos |
+| Ruta            | Contenido                                              |
+| --------------- | ------------------------------------------------------ |
+| `app/main.py`   | Flujo Streamlit de 5 pantallas                         |
+| `app/services/` | Visión, estadísticas, IPERC, anotación y Excel         |
+| `app/rag/`      | Ingesta, embeddings, índice local y recuperación       |
+| `data/legal/`   | Ley 29783 y D.S. 005-2012-TR con su procedencia        |
+| `data/`         | CSV original del MTPE (no se modifica)                 |
+| `docs/`         | Arquitectura, análisis del dataset y metodología IPERC |
+| `tests/`        | pytest con mocks; no llama a servicios externos        |
 
 ## Flujo
 
@@ -66,3 +66,12 @@ análisis como exitoso si Vertex AI no está disponible.
 ```bash
 pytest
 ```
+
+## Demostración de resultados
+
+<p align="center"><img src="./public/image-0.png" width="800" alt="Captura de prueba de estrés 1"></p>
+<p align="center"><img src="./public/image-1.png" width="800" alt="Captura de prueba de estrés 2"></p>
+<p align="center"><img src="./public/image-2.png" width="800" alt="Captura de prueba de estrés 3"></p>
+<p align="center"><img src="./public/image-3.png" width="800" alt="Captura de prueba de estrés 4"></p>
+<p align="center"><img src="./public/image-4.png" width="800" alt="Captura de prueba de estrés 5"></p>
+<p align="center"><img src="./public/image-5.png" width="800" alt="Captura de prueba de estrés 6"></p>
