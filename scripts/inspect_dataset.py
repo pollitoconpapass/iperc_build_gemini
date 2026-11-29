@@ -2,8 +2,6 @@
 import sys
 from pathlib import Path
 
-import pandas as pd
-
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -12,9 +10,7 @@ from app.services import mtpe_service as mtpe  # noqa: E402
 
 
 def main() -> None:
-    raw = pd.read_csv(settings.mtpe_dataset_path, sep="|", encoding="latin-1", skiprows=2,
-                      dtype=str, keep_default_na=False)
-    raw.columns = [c.strip() for c in raw.columns]
+    raw = mtpe.read_raw()
     df = mtpe.load_dataset()
     out: list[str] = [
         "# Análisis del dataset del MTPE",

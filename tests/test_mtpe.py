@@ -1,5 +1,6 @@
 import pytest
 
+from app.config import settings
 from app.services import mtpe_service
 from app.tools import mtpe_tools
 
@@ -68,3 +69,40 @@ def test_tool_execution_and_validation():
         mtpe_tools.execute_tool("get_activity_statistics", {"activity": "Futbol"})
     with pytest.raises(Exception):
         mtpe_tools.execute_tool("get_accident_statistics", {"start_year": 1800})
+
+
+def test_utf8_copy_with_accents_loads(tmp_path, monkeypatch):
+    text = settings.mtpe_dataset_path.read_text(encoding="latin-1")
+    path = tmp_path / "copia_utf8.csv"
+    path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(settings, "mtpe_dataset_path", path)
+    mtpe_service.load_dataset.cache_clear()
+    try:
+        df = mtpe_service.load_dataset()
+        assert len(df) == 2172
+        assert "Construcción" in set(df["activity"])
+    finally:
+        mtpe_service.load_dataset.cache_clear()
+
+
+def test_official_file_with_lost_accents_still_loads(tmp_path, monkeypatch):
+    """El MTPE sirve el CSV con los acentos reemplazados por U+FFFD; debe seguir funcionando."""
+    text = settings.mtpe_dataset_path.read_text(encoding="latin-1")
+    for accented in "ÁÉÍÓÚÑáéíóúñ":
+        text = text.replace(accented, "\ufffd")
+    path = tmp_path / "oficial_danado.csv"
+    path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(settings, "mtpe_dataset_path", path)
+    mtpe_service.load_dataset.cache_clear()
+    try:
+        df = mtpe_service.load_dataset()
+        categories = mtpe_service.available_categories()
+        assert len(df) == 2172
+        assert len(categories["activities"]) == 16
+        assert len(categories["regions"]) == 25
+        assert "Construcción" in categories["activities"]
+        assert "Áncash" in categories["regions"]
+        assert mtpe_service.get_activity_statistics("Construcción", "Lima").records == 133
+        assert mtpe_service.get_hazard_context("Fire/Explosion").records > 0
+    finally:
+        mtpe_service.load_dataset.cache_clear()

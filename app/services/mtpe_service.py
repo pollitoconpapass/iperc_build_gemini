@@ -3,8 +3,10 @@
 shortcut: normalización con tablas fijas (la fuente no tiene catálogo oficial);
 si el MTPE publica un diccionario de categorías, reemplazar `*_NAMES` por ese catálogo.
 """
+import io
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from functools import lru_cache
 
 import pandas as pd
@@ -66,13 +68,13 @@ OCCUPATION_NAMES = {
 
 # Patrones sobre V_DESFORMA / V_DESAGENTE ya normalizados (sin tildes, mayúsculas).
 HAZARD_ACCIDENT_PATTERNS = {
-    "Electrical": ["ELECTRICIDAD", "CORRIENTE ELECTRICA"],
-    "Fall": ["ALTURA", "CAIDA DE PERSONAS", "CAIDAS DE PERSONAS", "CAIDA DE OBJETOS", "CAIDAS DE OBJETOS"],
-    "Struck-by": ["GOLPES POR OBJETOS", "CHOQUE CONTRA OBJETO", "PISADAS SOBRE"],
-    "Caught-in/between": ["APRISIONAMIENTO", "ATRAPAMIENTO", "ATRAPADA POR UN OBJETO"],
-    "Chemical": ["SUSTANCIAS NOCIVAS", "PRODUCTOS QUIMICOS", "RADIACIONES"],
-    "Fire/Explosion": ["EXPLOSION", "INCENDIO", "FUEGO", "CALOR", "MATERIAS CALIENTES"],
-    "Ergonomic": ["ESFUERZOS"],
+    "Electrical": ["ELECTRIC", "CORRIENTE"],
+    "Fall": ["ALTURA", "CAIDA", "CAIDAS"],
+    "Struck-by": ["GOLPES", "CHOQUE CONTRA OBJETO", "PISADAS"],
+    "Caught-in/between": ["APRISION", "ATRAP"],
+    "Chemical": ["SUSTANCIAS", "QUIMIC", "RADIAC"],
+    "Fire/Explosion": ["EXPLOS", "INCENDI", "FUEGO", "CALOR", "CALIENTES"],
+    "Ergonomic": ["ESFUERZ"],
 }
 HAZARD_AGENT_PATTERNS = {
     "Electrical": ["ELECTRICIDAD"],
@@ -81,30 +83,72 @@ HAZARD_AGENT_PATTERNS = {
 
 
 def fold(text: str) -> str:
-    raw = unicodedata.normalize("NFKD", str(text))
+    raw = unicodedata.normalize("NFKD", str(text).replace("\ufffd", ""))
     raw = "".join(ch for ch in raw if not unicodedata.combining(ch))
     return re.sub(r"[^A-Z0-9]+", " ", raw.upper()).strip()
 
 
+def _resolve(table: dict[str, str], value: str, fallback) -> str:
+    """Coincidencia exacta o aproximada contra el catálogo; el MTPE publica el CSV sin tildes."""
+    key = fold(value)
+    if key in table:
+        return table[key]
+    best, score = None, 0.0
+    for candidate, canonical in table.items():
+        ratio = SequenceMatcher(None, key, candidate).ratio()
+        if ratio > score:
+            best, score = canonical, ratio
+    return best if score >= 0.85 else fallback(value)
+
+
 @lru_cache(maxsize=1)
 def load_dataset() -> pd.DataFrame:
+    raw = read_raw()
+    return pd.DataFrame(
+        {
+            "year": pd.to_numeric(raw[_column(raw, "ANIOS")], errors="coerce").astype("Int64"),
+            "month": raw[_column(raw, "MES")].map(lambda v: v.strip().capitalize()),
+            "activity": _map_unique(raw[_column(raw, "ACTIVIDAD_ECONÓMICA")], ACTIVITY_NAMES,
+                                    lambda v: v.strip()),
+            "region": _map_unique(raw[_column(raw, "REGIÓN")], REGION_NAMES, lambda v: v.strip().title()),
+            "sex": _map_unique(raw[_column(raw, "SEXO")], SEX_NAMES, lambda v: v.strip().title()),
+            "occupation": _map_unique(raw[_column(raw, "V_DESCATOCU")], OCCUPATION_NAMES,
+                                      lambda v: "No determinado"),
+            "accident_type": raw[_column(raw, "V_DESFORMA")].map(fold),
+            "agent": raw[_column(raw, "V_DESAGENTE")].map(fold),
+        }
+    )
+
+
+def read_raw() -> pd.DataFrame:
+    """Acepta el original en latin-1 y copias re-guardadas en UTF-8."""
     path = settings.mtpe_dataset_path
     if not path.exists():
         raise FileNotFoundError(f"No se encontró el dataset del MTPE en {path}")
-    raw = pd.read_csv(path, sep="|", encoding="latin-1", skiprows=2, dtype=str, keep_default_na=False)
+    data = path.read_bytes()
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = data.decode("latin-1")
+    raw = pd.read_csv(io.StringIO(text), sep="|", skiprows=2, dtype=str, keep_default_na=False)
     raw.columns = [c.strip() for c in raw.columns]
-    return pd.DataFrame(
-        {
-            "year": pd.to_numeric(raw["ANIOS"], errors="coerce").astype("Int64"),
-            "month": raw["MES"].map(lambda v: v.strip().capitalize()),
-            "activity": raw["ACTIVIDAD_ECONÓMICA"].map(lambda v: ACTIVITY_NAMES.get(fold(v), v.strip())),
-            "region": raw["REGIÓN"].map(lambda v: REGION_NAMES.get(fold(v), v.strip().title())),
-            "sex": raw["SEXO"].map(lambda v: SEX_NAMES.get(fold(v), v.strip().title())),
-            "occupation": raw["V_DESCATOCU"].map(lambda v: OCCUPATION_NAMES.get(fold(v), "No determinado")),
-            "accident_type": raw["V_DESFORMA"].map(fold),
-            "agent": raw["V_DESAGENTE"].map(fold),
-        }
-    )
+    return raw
+
+
+def _column(raw: pd.DataFrame, name: str) -> str:
+    wanted = fold(name)
+    for column in raw.columns:
+        if fold(column) == wanted:
+            return column
+    best = max(raw.columns, key=lambda c: SequenceMatcher(None, fold(c), wanted).ratio())
+    if SequenceMatcher(None, fold(best), wanted).ratio() >= 0.85:
+        return best
+    raise KeyError(f"El CSV no tiene la columna '{name}'. Columnas encontradas: {list(raw.columns)}")
+
+
+def _map_unique(series: pd.Series, table: dict[str, str], fallback) -> pd.Series:
+    resolved = {value: _resolve(table, value, fallback) for value in series.unique()}
+    return series.map(resolved)
 
 
 def available_categories() -> dict:
